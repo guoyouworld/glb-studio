@@ -1,0 +1,19 @@
+{
+  "name": "glb-studio",
+  "version": "1.0.0",
+  "description": "通用 GLB 截图工作台：自动发现模型、穿透式漫游、URL 参数驱动截图。零模型适配代码。",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 5180"
+  },
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.48.2",
+    "vite": "^5.4.10"
+  }
+}

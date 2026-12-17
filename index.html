@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>GLB Studio · 通用截图工作台</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="viewport"></canvas>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span class="brand-text">GLB Studio</span>
+        <span class="brand-sub" id="modelName">—</span>
+      </div>
+      <div class="topbar-right">
+        <div class="stat" id="statFps">-- fps</div>
+        <div class="stat" id="statTri">--</div>
+        <button class="btn primary" id="btnShot" title="下载当前画面 PNG (P)">截屏</button>
+        <button class="btn ghost" id="btnHelp" title="快捷键">?</button>
+        <button class="btn ghost" id="btnTogglePanel" title="收起面板">☰</button>
+      </div>
+    </header>
+
+    <aside id="panel">
+      <section class="group">
+        <h3>模型 <span class="tag" id="modelCount">0</span></h3>
+        <button class="btn primary wide" id="btnOpenLocal" title="从本机选择任意 GLB 文件，无需放进源码目录">打开本地 GLB…</button>
+        <select id="modelSelect"></select>
+        <p class="hint">任一方式均可：<b>打开本地 GLB</b> 选本机任意文件 · 下拉选内置模型（自动扫描 <code>src/models/*.glb</code>，丢进目录即出现）· 把 GLB 直接拖进窗口。均无需改代码。</p>
+      </section>
+
+      <section class="group">
+        <h3>图层 <span class="tag" id="layerCount">0</span></h3>
+        <div class="chips" id="layerPresets">
+          <button data-layer="all" class="on">全部显示</button>
+          <button data-layer="noCeiling">无天花</button>
+          <button data-layer="noWalls">无墙</button>
+          <button data-layer="interior">纯室内</button>
+          <button data-layer="furniture">仅家具</button>
+        </div>
+        <div class="layer-list" id="layerList"></div>
+        <label class="check"><input type="checkbox" id="chkClip" /><span>启用剖切平面</span></label>
+        <label class="row"><span>剖切高度</span><input type="range" id="clipHeight" min="5" max="95" step="1" value="45" /><output id="clipHeightOut">45%</output></label>
+        <p class="hint">点分组名前的三角展开逐项控制：墙体默认展开，可单独显隐每一面墙；其他组同样可展开到具体节点。一级勾选框支持半选（部分节点可见）。不改模型、不另存副本。剖切平面从顶部裁掉高于该高度的部分；URL 可写 <code>&amp;hide=wall_east,win2_glass</code>、<code>&amp;layers=noWalls</code>、<code>&amp;clip=1&amp;clipH=45</code>。</p>
+      </section>
+
+      <section class="group">
+        <h3>场景人物 <span class="tag" id="agentCount">0</span></h3>
+        <label class="check"><input type="checkbox" id="chkAgents" checked /><span>显示走动人物（默认开启）</span></label>
+        <label class="row"><span>走动人数</span><input type="range" id="agentN" min="0" max="24" step="1" value="6" /><output id="agentNOut">6</output></label>
+        <div class="btnrow"><button class="btn" id="btnRerollAgents">重新随机走动</button></div>
+        <p class="hint">打开即有角色走动；取消勾选可隐藏。通用层：长方体身体 + 球头，自动采样可行走区域，随机起坐、走向不同位置、到站停顿，不绕墙转圈。不针对任何模型写死坐标；URL 可用 <code>?agents=5</code>。</p>
+      </section>
+
+      <section class="group">
+        <h3>机位</h3>
+        <div class="seg" id="segCameraMode">
+          <button data-mode="fly" class="on">穿透漫游</button>
+          <button data-mode="orbit">轨道</button>
+        </div>
+        <p class="hint" id="modeHint">穿透漫游：滚轮前后移动相机 · 左键拖拽转向 · 右键拖拽位移 · WASD 移动 · Q/E 升降 · Shift 加速。无碰撞。</p>
+        <div class="chips" id="camPresets">
+          <button data-cam="overview">全览</button>
+          <button data-cam="top">俯视</button>
+          <button data-cam="front">正视</button>
+          <button data-cam="side">侧视</button>
+          <button data-cam="iso">45°</button>
+          <button data-cam="inside">入内</button>
+        </div>
+        <label class="row"><span>焦段（全画幅等效）</span><input type="range" id="focal" min="18" max="120" step="1" value="24" /><output id="focalOut">24mm · 53°</output></label>
+        <p class="hint">滚轮 = 相机前后走位（透视会变）；焦段 = 镜头视角（透视压缩会变），两者独立。URL 可用 <code>&amp;focal=85</code>，旧 <code>&amp;fov=40</code> 仍兼容。</p>
+        <label class="row"><span>移动速度</span><input type="range" id="moveSpeed" min="0.5" max="15" step="0.1" value="3.2" /><output id="moveSpeedOut">3.2</output></label>
+        <label class="row"><span>转向灵敏度</span><input type="range" id="lookSpeed" min="0.2" max="3" step="0.05" value="1" /><output id="lookSpeedOut">1.00</output></label>
+        <div class="btnrow">
+          <button class="btn" id="btnReset">复位机位</button>
+          <button class="btn" id="btnFrame">框取模型</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>环境贴图</h3>
+        <select id="envPreset">
+          <option value="studio">影棚柔光</option>
+          <option value="city">城市黄昏</option>
+          <option value="dawn">清晨微光</option>
+          <option value="night">夜景霓虹</option>
+          <option value="interior">室内暖光</option>
+          <option value="overcast">阴天灰蓝</option>
+          <option value="gradient">自定义渐变</option>
+          <option value="file">本地 HDRI 文件…</option>
+        </select>
+        <div class="grad-editor" id="gradEditor">
+          <label class="row"><span>顶部</span><input type="color" id="gradTop" value="#4a5a78" /></label>
+          <label class="row"><span>地平</span><input type="color" id="gradMid" value="#8c7f6e" /></label>
+          <label class="row"><span>地面</span><input type="color" id="gradBot" value="#241f1b" /></label>
+        </div>
+        <label class="check"><input type="checkbox" id="chkSky" checked /><span>天空穹顶（最外层）</span></label>
+        <label class="row"><span>天空</span><select id="skyPreset"><option value="clear">晴天</option><option value="golden">黄昏</option><option value="overcast">阴天</option></select></label>
+        <label class="check"><input type="checkbox" id="chkSkyEnv" /><span>用天空作环境光</span></label>
+        <label class="row"><span>环境强度</span><input type="range" id="envIntensity" min="0" max="3" step="0.05" value="1" /><output id="envIntensityOut">1.00</output></label>
+        <label class="row"><span>环境旋转</span><input type="range" id="envRotation" min="0" max="360" step="1" value="0" /><output id="envRotationOut">0°</output></label>
+        <label class="row"><span>背景模糊</span><input type="range" id="bgBlur" min="0" max="1" step="0.01" value="0" /><output id="bgBlurOut">0.00</output></label>
+        <label class="check"><input type="checkbox" id="chkEnvAsBg" checked /><span>环境作为背景</span></label>
+        <label class="check"><input type="checkbox" id="chkShowBg" checked /><span>显示背景</span></label>
+      </section>
+
+      <section class="group">
+        <h3>光源</h3>
+        <div class="seg" id="segLightPreset">
+          <button data-lp="daylight" class="on">日间</button>
+          <button data-lp="golden">黄昏</button>
+          <button data-lp="night">夜间</button>
+          <button data-lp="studio">影棚</button>
+        </div>
+        <label class="row"><span>太阳方位</span><input type="range" id="sunAzimuth" min="0" max="360" step="1" value="135" /><output id="sunAzimuthOut">135°</output></label>
+        <label class="row"><span>太阳高度</span><input type="range" id="sunElevation" min="0" max="90" step="1" value="42" /><output id="sunElevationOut">42°</output></label>
+        <label class="row"><span>太阳强度</span><input type="range" id="sunIntensity" min="0" max="8" step="0.05" value="2.6" /><output id="sunIntensityOut">2.60</output></label>
+        <label class="row"><span>色温 K</span><input type="range" id="sunTemp" min="2000" max="10000" step="50" value="5600" /><output id="sunTempOut">5600K</output></label>
+        <label class="row"><span>阴影柔和</span><input type="range" id="shadowRadius" min="0" max="12" step="0.1" value="2" /><output id="shadowRadiusOut">2.0</output></label>
+        <label class="row"><span>补光强度</span><input type="range" id="fillIntensity" min="0" max="3" step="0.05" value="0.45" /><output id="fillIntensityOut">0.45</output></label>
+        <label class="check"><input type="checkbox" id="chkShadow" checked /><span>开启阴影</span></label>
+      </section>
+
+      <section class="group">
+        <h3>画面</h3>
+        <label class="row"><span>曝光</span><input type="range" id="exposure" min="0.1" max="3" step="0.01" value="1" /><output id="exposureOut">1.00</output></label>
+        <select id="toneMapping">
+          <option value="aces">ACES Filmic</option>
+          <option value="agx">AgX</option>
+          <option value="neutral">Neutral</option>
+          <option value="reinhard">Reinhard</option>
+          <option value="linear">Linear</option>
+        </select>
+        <label class="row"><span>分辨率缩放</span><input type="range" id="pixelRatio" min="0.5" max="2" step="0.1" value="1" /><output id="pixelRatioOut">1.0</output></label>
+        <label class="check"><input type="checkbox" id="chkGrid" /><span>显示地面网格</span></label>
+        <p class="hint">截图尺寸 = 浏览器窗口尺寸。按窗口大小调整即可出不同分辨率。</p>
+      </section>
+    </aside>
+
+    <div id="hud">
+      <div id="readout">
+        <span id="roPos">x 0.00 · y 0.00 · z 0.00</span>
+        <span id="roHint">左键转向 · 右键位移 · WASD 移动 · Q/E 升降</span>
+      </div>
+    </div>
+
+    <div id="helpOverlay" class="overlay hidden">
+      <div class="help-box">
+        <h2>操作说明 · 通用 GLB 截图工作台</h2>
+        <div class="help-cols">
+          <div>
+            <h4>穿透漫游（默认）</h4>
+            <p>左键拖拽 — 转向</p>
+            <p>右键拖拽 — 位移（画面跟随鼠标）</p>
+            <p>滚轮 — 相机沿视线前进 / 后退</p>
+            <p>W A S D — 前后左右</p>
+            <p>Q / E — 下降 / 上升</p>
+            <p>Shift — 加速 · R — 复位</p>
+            <p>无碰撞，可穿过墙体和家具</p>
+          </div>
+          <div>
+            <h4>轨道 / 通用</h4>
+            <p>轨道模式：左键旋转 · 右键平移 · 滚轮前后移动</p>
+            <p>焦段滑块：24mm 广角 → 85mm 长焦，改变透视压缩</p>
+            <p>天空穹顶：默认开启，可切换晴天/黄昏/阴天或关闭</p>
+            <p>P — 截屏（PNG 下载）</p>
+            <p>F — 框取模型全貌</p>
+            <p>「打开本地 GLB」或拖入 .glb — 载入本机任意模型</p>
+          </div>
+        </div>
+        <h4>URL 参数（自动化截图）</h4>
+        <p class="mono">?model=文件名 &cam=inside &focal=50 &hide=wall_east &sky=clear &env=city &light=golden &agents=5 &w=1920 &h=1080</p>
+        <button class="btn" id="btnCloseHelp">知道了</button>
+      </div>
+    </div>
+
+    <div id="loading"><div class="spinner"></div><span id="loadingText">加载中…</span></div>
+    <div id="dropHint">松开以载入 GLB</div>
+    <input type="file" id="fileInput" accept=".glb" hidden />
+    <input type="file" id="hdrInput" accept=".hdr,.exr" hidden />
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

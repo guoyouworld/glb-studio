@@ -1,0 +1,51 @@
+# ---- 依赖 ----
+node_modules/
+.pnp
+.pnp.js
+
+# ---- 构建产物（npm run build 可再生）----
+dist/
+build/
+*.tsbuildinfo
+
+# ---- 示例模型：本仓库只交付基础项目，不放任何 GLB ----
+src/models/*.glb
+!src/models/.gitkeep
+
+# ---- 案例产物：截图、GIF、验收/出图脚本 ----
+doc/
+scripts/
+
+# ---- 缓存 / 临时帧 ----
+.vite/
+.cache/
+*.tmp
+
+# ---- 日志 ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- 环境变量（含密钥，切勿提交）----
+.env
+.env.*
+!.env.example
+
+# ---- 编辑器 / IDE ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ---- 操作系统 ----
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ---- 本机脚本产物 ----
+*.local
